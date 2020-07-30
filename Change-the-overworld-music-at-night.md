@@ -6,9 +6,9 @@ As a bonus, we'll also implement a night version of the Kanto Wild Battle theme 
 
 1. [Understanding how the Johto Wild Battle night version is programmed](#1-Understanding-how-the-Johto-Wild-Battle-night-version-is-programmed)
 2. [Adding a new Night version](#2-)
-3. [(Optional)Adding softer drumkits]
-4. [Adding the code that switches the music at night](#3-)
-5. [Adding the rest of the music]
+3. [(Optional)Adding softer drumkits](#3-Adding-softer-drumkits)
+4. [Adding the code that switches the music at night](#4-)
+5. [Adding the rest of the music](#5-)
 
 ## Understanding how the Johto Wild Battle night version is programmed
 You can skip this section, since knowing about how the original night song is programmed isn't essential to the rest of the tutorial. But if you're curious about how the original night song is programmed or the music engine in general, this is a good way to get started.
@@ -23,7 +23,80 @@ If you open the `johtowildbattlenight.asm` file, which contains this particular 
 
 ## Adding a new Night version
 
+To start off, we'll add the night version of New Bark Town into the game. [Here's a link to the file containing the original song, plus the night version at the bottom](https://pastebin.com/XjgQCb8i). Adding a new night version music to the game works exactly the same way as adding any other new song; [there's already a tutorial for that](https://github.com/pret/pokecrystal/wiki/Add-a-new-music-song), and the process here is mostly the same.
+
+There's a slight caveat though: Instead of adding the night version in a separate file like explained in section 4 of the other tutorial, **you need to replace the entire original song with this new file**. There are two reasons for this: first, since the night version reutilizes much of the same code as the daytime version, both separate files would need to be in the same section, otherwise the game wouldn't compile (if you noticed, both versions of the Johto Wild Battle are in the same section in the `audio.asm` file, although they are in separate files); second, the code of the original song was altered, essentially creating more subroutines that can be called as needed by the new night version. But don't worry, the original song will play in exactly the same way as before. Name the new music constant `NEW_BARK_TOWN_NIGHT`.
+
+However, if you try to compile the game, you'll get this error: `make: section ... is too large`. The reason for this is because the music sections are very well compacted, which makes it difficult to add even a couple of new bytes corresponding to the new songs without overfilling a bank. A way to solve this is moving the altered song to a brand new section:
+
+```
+SECTION "Songs 2", ROMX
+
+...
+INCLUDE "audio/music/dancinghall.asm"
+INCLUDE "audio/music/contestresults.asm"
+INCLUDE "audio/music/goldenrodcity.asm"
+INCLUDE "audio/music/azaleatown.asm"
+-INCLUDE "audio/music/newbarktown.asm"
+INCLUDE "audio/music/route30.asm"
+INCLUDE "audio/music/route29.asm"
+INCLUDE "audio/music/route42.asm"
+INCLUDE "audio/music/cherrygrovecity.asm"
+
+...
+
++SECTION "Altered Songs", ROMX
++INCLUDE "audio/music/newbarktown.asm"
+```
+Now it should work, and the new night version should be in the game! You can use it like any other song in the game, for example adding it to a specific map in New Bark Town. But the objective is to play this version only during the night, and in all maps that play the New Bark Town song.
+
 ## Adding the code that switches the music at night
+
+The way we are going to make the game switch the music at night is by "hijacking" the code that loads the music into the ram. But first, we need a way to tell the game what are the "pairs" of songs we want to switch between. We are going to do that through a table.
+
+First, create **home/audionighttable.asm**:
+
+```
++NightMusicTable:
++night_music: MACRO
++	db \1, \2
++ENDM
++	night_music MUSIC_NEW_BARK_TOWN,    MUSIC_NEW_BARK_TOWN_NIGHT
++	db -1 ; end
+```
+Then include it in **home.asm**
+```
+INCLUDE "home/sprite_anims.asm"
+INCLUDE "home/audio.asm"
++INCLUDE "home/audionighttable.asm"
+INCLUDE "home/mobile.asm"
+```
+This file contains a table with two constants on each row: the first column has the daytime version of a song, and the second column contains the nighttime version of the same song.
+
+On its own, this table doesn't do anything. We need the code to *actually* change the music when it's nighttime. For that, we'll create a new function.
+
+Edit **home/map.asm**, adding this code at the end (thanks to ISSOtm for helping me with this code):
+```
++ChangeMusicIfNight::
++	ld a, [wTimeOfDay]
++  	cp NITE_F
++	ret nz
++	ld hl, NightMusicTable
++.loop
++    ld a, [hli]
++    cp -1
++    ret z
++    cp c
++    ld a, [hli]
++    jr nz, .loop
++    ld c, a
++    ret
+```
+What this function does is first see if the time of day is night; if not, we return to where we were before. If the time of day is nigh, the table we created earlier is loaded and the constants in the first column are sequentially compared to the constant in `c` until the end of the table. If there's a match, `c` is updated with the constant on the same row and the second column of the table.
+
+Edit **home/audio.asm**
+
+## Adding softer drumkits
 
 ## Adding the rest of the music
 
