@@ -94,6 +94,21 @@ Edit **home/map.asm**, adding this code at the end (thanks to ISSOtm for helping
 ```
 What this function does is first see if the time of day is night; if not, we return to where we were before. If the time of day is nigh, the table we created earlier is loaded and the constants in the first column are sequentially compared to the constant in `c` until the end of the table. If there's a match, `c` is updated with the constant on the same row and the second column of the table.
 
+Now, we just need to do a small edit on the same **home/map.asm** file to actually call this function:
+
+```
+GetMapMusic::
+	push hl
+	push bc
+	ld de, MAP_MUSIC
+	call GetMapField
++	call ChangeMusicIfNight
+	ld a, c
+	cp MUSIC_MAHOGANY_MART
+```
+And that's it! The night version of New Bark Town should now play during the night whenever that particular song is loaded!
+However, there's still a little edit we need to do to fix a small oversight you might not even notice:
+
 Edit **home/audio.asm**
 
 ## Adding softer drumkits
