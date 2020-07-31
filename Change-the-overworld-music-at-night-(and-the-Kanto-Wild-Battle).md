@@ -1,0 +1,260 @@
+In DPPt and SuMo/USUM, the music for certain areas of the overworld changes during the night, helping with the immersion in the game. In the original GSC, the only music that changes during the night is the Johto Wild Battle theme, to a slower and "less aggressive" theme. In this tutorial, we'll extrapolate the changes applied to that single music to every overworld theme in the game, and implementing a system that changes the music automatically during the night.
+
+As a bonus, we'll also implement a night version of the Kanto Wild Battle theme using the same concept.
+
+## Contents
+
+1. [Understanding how the Johto Wild Battle night version is programmed](#1-Understanding-how-the-Johto-Wild-Battle-night-version-is-programmed)
+2. [Adding a new Night version](#2-adding-a-night-version)
+3. [Adding the code that switches the music at night](#3-)
+4. [Adding the rest of the music](#4-)
+5. [Adding softer drumkits and a new wave](#5-Adding-softer-drumkits-and-a-new-wave)
+
+## Understanding how the Johto Wild Battle night version is programmed
+You can skip this section, since knowing about how the original night song is programmed isn't essential to the rest of the tutorial. But if you're curious about how the original night song is programmed or the music engine in general, this is a good way to get started.
+
+If you open the `johtowildbattlenight.asm` file, which contains this particular music, you'll immediately notice the file, at only 29 lines long, is way too small to contain the entire song. This is because, unlike the night versions in the later gens, this night music reuses almost the entire code of the regular daytime version. The file pretty much only contains the header defining the different channels (in this case, the Noise channel isn't used) and almost immediately calls the main loop of the daytime version for each channel (as defined by the last command in each channel, `sound_loop`). In short, the differences between **the daytime and night version isn't the notes themselves, but the way they are played**. Here are the main differences between the two versions:
+
+* **Tempo:** The tempo of the song, as defined by the `tempo` command, is higher in the Night version (107 as opposed to 104). Note that the `tempo` command works in reverse to BPM: the higher it is, the slower the song plays.
+
+* **Duty Cycle:** The duty cycle of Channel 2 (which carries the melody) is always 3 (corresponds to 75%) in the Daytime version, but is changed to 2 (corresponds to 50%) for the main loop of the Night version. This gives a softer feel to the music.
+
+* **Channel 3 Waveform:** Unlike Channels 1 and 2, the third channel is programmable and can produce different waveforms from the usual "pulse" from the other two channels. The Gen 2 games use 10 different waveforms for their music, can be found in the `wave_samples.asm` file; some of these are close to a sine wave, making them very "soft", while others are much "sharper". The Night version of the Johto Wild Battle switches the wave sample 4 (which is relatively sharp) for wave sample 1, which is much softer.
+
+## Adding a new Night version
+
+To start off, we'll add the night version of New Bark Town into the game. [Here's a link to the file containing the original song, plus the night version at the bottom](https://pastebin.com/vhA3P0Xy). Adding a new night version music to the game works exactly the same way as adding any other new song; [there's already a tutorial for that](https://github.com/pret/pokecrystal/wiki/Add-a-new-music-song), and the process here is mostly the same.
+
+There's a slight caveat though: Instead of adding the night version in a separate file like explained in section 4 of the other tutorial, **you need to replace the entire original song with this new file**. There are two reasons for this: first, since the night version reutilizes much of the same code as the daytime version, both separate files would need to be in the same section, otherwise the game wouldn't compile (if you noticed, both versions of the Johto Wild Battle are in the same section in the `audio.asm` file, although they are in separate files); second, the code of the original song was altered, essentially creating more subroutines that can be called as needed by the new night version. But don't worry, the original song will play in exactly the same way as before. Name the new music constant `NEW_BARK_TOWN_NIGHT`.
+
+However, if you try to compile the game, you'll get this error: `make: section ... is too large`. The reason for this is because the music sections are very well compacted, which makes it difficult to add even a couple of new bytes corresponding to the new songs without overfilling a bank. A way to solve this is moving the altered song to a brand new section:
+
+```
+SECTION "Songs 2", ROMX
+
+...
+INCLUDE "audio/music/dancinghall.asm"
+INCLUDE "audio/music/contestresults.asm"
+INCLUDE "audio/music/goldenrodcity.asm"
+INCLUDE "audio/music/azaleatown.asm"
+-INCLUDE "audio/music/newbarktown.asm"
+INCLUDE "audio/music/route30.asm"
+INCLUDE "audio/music/route29.asm"
+INCLUDE "audio/music/route42.asm"
+INCLUDE "audio/music/cherrygrovecity.asm"
+
+...
+
++SECTION "Altered Songs", ROMX
++INCLUDE "audio/music/newbarktown.asm"
+```
+Now it should work, and the new night version should be in the game! You can use it like any other song in the game, for example adding it to a specific map in New Bark Town. But the objective is to play this version only during the night, and in all maps that play the New Bark Town song.
+
+## Adding the code that switches the music at night
+
+The way we are going to make the game switch the music at night is by "hijacking" the code that loads the music into the wram. But first, we need a way to tell the game what are the "pairs" of songs we want to switch between. We are going to do that through a table.
+
+First, create the file **home/audionighttable.asm**:
+
+```
++NightMusicTable:
++night_music: MACRO
++	db \1, \2
++ENDM
++	night_music MUSIC_NEW_BARK_TOWN,    MUSIC_NEW_BARK_TOWN_NIGHT
++	db -1 ; end
+```
+Then include it in **home.asm**
+```
+INCLUDE "home/sprite_anims.asm"
+INCLUDE "home/audio.asm"
++INCLUDE "home/audionighttable.asm"
+INCLUDE "home/mobile.asm"
+```
+This file contains a table with two constants on each row: the first column has the daytime version of a song, and the second column contains the nighttime version of the same song.
+
+On its own, this table doesn't do anything. We need the code to *actually* change the music when it's nighttime. For that, we'll create a new function.
+
+Edit **home/map.asm**, adding this code at the end (thanks to ISSOtm on Discord for helping with this code):
+```
++ChangeMusicIfNight::
++	ld a, [wTimeOfDay]
++  	cp NITE_F
++	ret nz
++	ld hl, NightMusicTable
++.loop
++    ld a, [hli]
++    cp -1
++    ret z
++    cp c
++    ld a, [hli]
++    jr nz, .loop
++    ld c, a
++    ret
+```
+What this function does is first see if the time of day is night (`cp NITE_F`); if not, we return to where we were before. If the time of day is night, the table we created earlier is loaded and the constants in the first column are sequentially compared to the constant in `c` until we reach the end of the table. If there's a match, `c` is updated with the constant on the same row and the second column of the table.
+
+Now, we just need to do a small edit on the same **home/map.asm** file to actually call this function:
+
+```
+GetMapMusic::
+	push hl
+	push bc
+	ld de, MAP_MUSIC
+	call GetMapField
++	call ChangeMusicIfNight
+	ld a, c
+	cp MUSIC_MAHOGANY_MART
+```
+And that's it! The night version of New Bark Town should now play during the night whenever that particular song is loaded!
+However, there's still a small oversight you might not even notice during gameplay: when the game reloads the overworld music after a battle or when the game is restarted, for example, it does it by loading the constant directly from the wram. This means that, if the time of day changes mid-battle, the map music won't actually be changed until the map itself is changed. This is very easy to fix.
+
+**Edit home/audio.asm**:
+
+```
+RestartMapMusic::
+	push hl
+	push de
+	push bc
+	push af
+	ld de, MUSIC_NONE
+	call PlayMusic
+	call DelayFrame
+	+ld a, [wMapMusic]
+	+ld c, a
+	+call ChangeMusicIfNight
+	+ld a, c
+	;ld a, [wMapMusic]
+	ld e, a
+	ld d, 0
+	call PlayMusic
+	pop af
+	pop bc
+	pop de
+	pop hl
+	ret
+```
+Here we're just loading the current map music from the wram to `c` and checking if it needs to be changed using the same function as before.
+
+## Adding the rest of the music
+The rest of the asm files for all overworld music of Gen 2 are in the files below:
+
+* [Route 1](https://pastebin.com/HWSA7ANT)
+* [Route 3](https://pastebin.com/DFMV24yh)
+* [Route 12](https://pastebin.com/QJrRXYgw)
+* [Route 26](https://pastebin.com/BqSZhHme)
+* [Route 29](https://pastebin.com/SkHuzUcr)
+* [Route 30](https://pastebin.com/cQJVpiwr)
+* [Route 32](https://pastebin.com/WwbLrFrv)
+* [Route 38](https://pastebin.com/esTFPXX4)
+* [Route 42 / Lake of Rage](https://pastebin.com/eePvSnV9)
+* [Violet City](https://pastebin.com/E1gXs888)
+* [Goldenrod City](https://pastebin.com/gcYmZWRx)
+* [Ecruteak City](https://pastebin.com/wkaqEK5s)
+* [Cherrygrove City](https://pastebin.com/cvqGKuZL)
+* [Celadon City](https://pastebin.com/yWTPm3JP)
+* [Azalea Town](https://pastebin.com/XjgQCb8i)
+* [Lavender Town](https://pastebin.com/2eKU2GBr)
+
+And the updated music table is below:
+
+```
+NightMusicTable:
+night_music: MACRO
+	db \1, \2
+    ;\1 - original song
+    ;\2 - night song
+ENDM
+    night_music MUSIC_NEW_BARK_TOWN,    MUSIC_NEW_BARK_TOWN_NIGHT
+    +night_music MUSIC_ROUTE_29,         MUSIC_ROUTE_29_NIGHT
+    +night_music MUSIC_CHERRYGROVE_CITY, MUSIC_CHERRYGROVE_CITY_NIGHT
+    +night_music MUSIC_ROUTE_30,         MUSIC_ROUTE_30_NIGHT
+    +night_music MUSIC_VIOLET_CITY,      MUSIC_VIOLET_CITY_NIGHT 
+    +night_music MUSIC_AZALEA_TOWN,      MUSIC_AZALEA_TOWN_NIGHT
+    +night_music MUSIC_ROUTE_32,         MUSIC_ROUTE_32_NIGHT
+    +night_music MUSIC_GOLDENROD_CITY,   MUSIC_GOLDENROD_CITY_NIGHT
+    +night_music MUSIC_ECRUTEAK_CITY,    MUSIC_ECRUTEAK_CITY_NIGHT
+    +night_music MUSIC_ROUTE_38,         MUSIC_ROUTE_38_NIGHT
+    +night_music MUSIC_ROUTE_42,         MUSIC_ROUTE_42_NIGHT
+    +night_music MUSIC_ROUTE_26,         MUSIC_ROUTE_26_NIGHT
+    +night_music MUSIC_VIRIDIAN_CITY,    MUSIC_VIRIDIAN_CITY_NIGHT
+    +night_music MUSIC_ROUTE_3,          MUSIC_ROUTE_3_NIGHT
+    +night_music MUSIC_ROUTE_12,         MUSIC_ROUTE_12_NIGHT
+    +night_music MUSIC_CELADON_CITY,     MUSIC_CELADON_CITY_NIGHT
+    +night_music MUSIC_VERMILION_CITY,   MUSIC_VERMILION_CITY_NIGHT
+    +night_music MUSIC_PALLET_TOWN,      MUSIC_PALLET_TOWN_NIGHT
+    +night_music MUSIC_ROUTE_1,          MUSIC_ROUTE_1_NIGHT
+    +night_music MUSIC_LAVENDER_TOWN,    MUSIC_LAVENDER_TOWN_NIGHT
+	db -1 ; end```
+
+Of course, you can use this same code to add any new pairs of day/night music by adding a new line.
+
+However, if you try to add all the songs in at the same time, you'll get a couple of errors - namely in relation to the `togglenoise` command. This is because, in addition to all the changes already present in the Johto Wild Battle Night music, I also decided to add "quieter" noise notes, to make the music sound even softer. In addition to this, although the code will compile, the Viridian City music uses a custom wave, which will also have to be included.
+
+## Adding softer drumkits and a new wave
+
+First, we need to define these new drumkits. 
+Edit **audio/drumkits.asm**:
+
+```
+Drumkits:
+	dw Drumkit0
+	dw Drumkit1
+	dw Drumkit2
+	dw Drumkit3
+	dw Drumkit4
+	dw Drumkit5
+	+dw Drumkit0S
+	+dw Drumkit1S 
+	+dw Drumkit_Empty
+	+dw Drumkit3S
+...
+Drumkit0S: ;6
+	dw Drum00   
+	dw Snare2
+	dw Snare3   
+	dw Snare4 
+	dw Snare4_Soft 
+	dw Drum05  
+	dw Triangle1_Soft
+	dw Triangle2_Soft
+	dw HiHat1_Soft
+	dw Snare5_Soft
+	dw Snare6_Soft
+	dw Snare7_Soft
+	dw HiHat1
+Drumkit1S: ;7
+	dw Drum00
+	dw HiHat1_Soft
+	dw Snare5_Soft
+	dw Snare6_Soft
+	dw Snare7_Soft
+	dw HiHat2_Soft
+	dw HiHat3_Soft
+	dw Snare8_Soft
+	dw Triangle3_Soft
+	dw Triangle4_Soft
+	dw Snare9_Soft
+	dw Snare10_Soft
+	dw Snare11_Soft
+Drumkit_Empty
+Drumkit3S: ; 9
+	dw Drum00
+	dw Snare12_Soft
+	dw Snare13_Soft
+	dw Snare14_Soft
+	dw Kick1_Soft
+	dw Triangle5_Soft
+	dw Snare5_Soft
+	dw Drum27_Soft
+	dw Drum28_Soft
+	dw Drum29_Soft
+	dw Snare9_Soft
+	dw Kick2_Soft
+	dw Crash2_Soft
+```
+
+## Adding the Kanto Wild Battle theme
+[Kanto Wild Battle Night](https://pastebin.com/p19WcKbx)
+
+
