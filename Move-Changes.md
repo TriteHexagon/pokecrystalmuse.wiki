@@ -1,8 +1,7 @@
-# Altered Moves
-
 ## Changed moves
 
 * Cut - Steel-type
+* Pound - Fairy-type
 * Strength - Fighting-type
 * Submission - 120 power, 1/3 recoil
 * Sky Attack - No Charge, 120 power, 1/3 recoil
