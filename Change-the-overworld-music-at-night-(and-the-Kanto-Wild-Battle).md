@@ -5,10 +5,11 @@ As a bonus, we'll also implement a night version of the Kanto Wild Battle theme 
 ## Contents
 
 1. [Understanding how the Johto Wild Battle night version is programmed](#1-Understanding-how-the-Johto-Wild-Battle-night-version-is-programmed)
-2. [Adding a new Night version](#2-adding-a-night-version)
-3. [Adding the code that switches the music at night](#3-)
-4. [Adding the rest of the music](#4-)
-5. [Adding softer drumkits and a new wave](#5-Adding-softer-drumkits-and-a-new-wave)
+2. [Adding a Night version](#2-Adding-a-night-version)
+3. [Adding the code that switches the music at night](#3-Adding-the-code-that-switches-the-music-at-night)
+4. [Adding the rest of the music](#4-Adding-the-rest-of-the-music)
+5. [Adding softer drumkits](#5-Adding-softer-drumkits)
+6. [Adding a new wave](#6-Adding-a-new-wave)
 
 ## Understanding how the Johto Wild Battle night version is programmed
 You can skip this section, since knowing about how the original night song is programmed isn't essential to the rest of the tutorial. But if you're curious about how the original night song is programmed or the music engine in general, this is a good way to get started.
@@ -124,7 +125,6 @@ RestartMapMusic::
 	+ld c, a
 	+call ChangeMusicIfNight
 	+ld a, c
-	;ld a, [wMapMusic]
 	ld e, a
 	ld d, 0
 	call PlayMusic
@@ -185,13 +185,14 @@ ENDM
     +night_music MUSIC_PALLET_TOWN,      MUSIC_PALLET_TOWN_NIGHT
     +night_music MUSIC_ROUTE_1,          MUSIC_ROUTE_1_NIGHT
     +night_music MUSIC_LAVENDER_TOWN,    MUSIC_LAVENDER_TOWN_NIGHT
-	db -1 ; end```
+	db -1 ; end
+```
 
 Of course, you can use this same code to add any new pairs of day/night music by adding a new line.
 
-However, if you try to add all the songs in at the same time, you'll get a couple of errors - namely in relation to the `togglenoise` command. This is because, in addition to all the changes already present in the Johto Wild Battle Night music, I also decided to add "quieter" noise notes, to make the music sound even softer. In addition to this, although the code will compile, the Viridian City music uses a custom wave, which will also have to be included.
+However, if you try to add all the songs in at the same time, you'll get a couple of errors - namely in relation to the `togglenoise` command. This is because, in addition to all the changes already present in the Johto Wild Battle Night music, I also decided to add "quieter" noise notes, to make the music sound even softer. In addition to this, although the code will compile, the Viridian City music uses a custom wave, which will also have to be included; if you don't include this, the song will sound weird
 
-## Adding softer drumkits and a new wave
+## Adding softer drumkits
 
 First, we need to define these new drumkits. 
 Edit **audio/drumkits.asm**:
@@ -237,7 +238,7 @@ Drumkit1S: ;7
 	dw Snare9_Soft
 	dw Snare10_Soft
 	dw Snare11_Soft
-Drumkit_Empty
+Drumkit_Empty: ;8
 Drumkit3S: ; 9
 	dw Drum00
 	dw Snare12_Soft
@@ -252,9 +253,165 @@ Drumkit3S: ; 9
 	dw Snare9_Soft
 	dw Kick2_Soft
 	dw Crash2_Soft
+
 ```
 
+And add the new "softer" drumkits at the end of the same **drumkits.asm** file:
+
+```
+;Softer Drumkits
+
+Snare12_Soft:
+	noise C#,  1, $81, $33
+	endchannel
+
+Snare13_Soft:
+	noise C#,  1, $41, $32
+	endchannel
+
+Snare14_Soft:
+	noise C#,  1, $71, $31
+	endchannel
+
+Kick1_Soft:
+	noise C#,  1, $78, $6b
+	noise C#,  1, $61, $00
+	endchannel
+
+Triangle5_Soft:
+	noise D_,  1, $81, $18
+	endchannel
+
+Drum27_Soft:
+	noise C#,  8, $82, $10
+	endchannel
+
+Drum28_Soft:
+	noise D_,  4, $81, $00
+	noise D_,  4, $11, $00
+	endchannel
+
+Drum29_Soft:
+	noise D_,  4, $81, $11
+	noise D_,  4, $11, $00
+	endchannel
+
+Snare4_Soft:
+	noise C#,  1, $71, $33
+	endchannel
+
+Snare5_Soft:
+	noise C#,  1, $72, $23
+	endchannel
+
+Snare6_Soft:
+	noise C#,  1, $72, $25
+	endchannel
+
+Snare7_Soft:
+	noise C#,  1, $72, $26
+	endchannel
+
+Snare8_Soft:
+	noise C#,  1, $92, $50
+	endchannel
+
+Snare9_Soft:
+	noise C#,  1, $81, $22
+	endchannel
+
+Snare10_Soft:
+	noise C#,  1, $61, $22
+	endchannel
+
+Snare11_Soft:
+	noise C#,  1, $51, $22
+	endchannel
+
+Kick2_Soft:
+	noise C#,  1, $98, $6b
+	noise C#,  1, $61, $00
+	endchannel
+
+Crash2_Soft:
+	noise C#,  1, $74, $12
+	endchannel
+
+Triangle1_Soft:
+	noise C#,  1, $61, $2a
+	endchannel
+
+Triangle2_Soft:
+	noise C#,  2, $31, $2b
+	noise C#,  1, $51, $2a
+	endchannel
+
+Triangle3_Soft:
+	noise C#,  1, $91, $18
+	noise C#,  1, $21, $33
+	endchannel
+
+Triangle4_Soft:
+	noise C#,  3, $81, $28
+	noise C#,  1, $61, $18
+	endchannel
+
+HiHat1_Soft:
+	noise C#,  1, $71, $10
+	endchannel
+
+HiHat2_Soft:
+	noise C#,  1, $91, $10
+	endchannel
+
+HiHat3_Soft:
+	noise C#,  1, $92, $11
+	endchannel
+```
+
+You may notice the `Drumkit_Empty` on the list of drumkits. This is used to keep the offset between the normal and the softer versions of the drumkit 6 spaces apart (so drumkit $6 is the softer version of drumkit $0); no overworld song uses drumkit $2, so we don't actually need to define it. This isn't really necessary but this helps in case you need to add in a new night version.
+
+## Adding a custom wave
+
+For the Viridian City nighttime version to sound correct, we'll need to add in a new wave. This is very easy to do.
+
+**Edit wave_samples.asm:**
+```WaveSamples:
+	; These are streams of 32 nybbles (4-bit values) used as wave patterns.
+	; Plot them as a line chart to see the wave's shape.
+	dn  0,  2,  4,  6,  8, 10, 12, 14, 15, 15, 15, 14, 14, 13, 13, 12, 12, 11, 10,  9,  8,  7,  6,  5,  4,  4,  3,  3,  2,  2,  1,  1  ;0
+	dn  0,  2,  4,  6,  8, 10, 12, 14, 14, 15, 15, 15, 15, 14, 14, 14, 13, 13, 12, 11, 10,  9,  8,  7,  6,  5,  4,  3,  2,  2,  1,  1  ;1
+	dn  1,  3,  6,  9, 11, 13, 14, 14, 14, 14, 15, 15, 15, 15, 14, 13, 13, 14, 15, 15, 15, 15, 14, 14, 14, 14, 13, 11,  9,  6,  3,  1  ;2
+	dn  0,  2,  4,  6,  8, 10, 12, 13, 14, 15, 15, 14, 13, 14, 15, 15, 14, 14, 13, 12, 11, 10,  9,  8,  7,  6,  5,  4,  3,  2,  1,  0  ;3
+	dn  0,  1,  2,  3,  4,  5,  6,  7,  8, 10, 12, 13, 14, 14, 15,  7,  7, 15, 14, 14, 13, 12, 10,  8,  7,  6,  5,  4,  3,  2,  1,  0  ;4
+	dn  0,  0,  1,  1,  2,  2,  3,  3,  4,  4,  3,  3,  2,  2,  1,  1, 15, 15, 14, 14, 12, 12, 10, 10,  8,  8, 10, 10, 12, 12, 14, 14  ;5
+	dn  0,  2,  4,  6,  8, 10, 12, 14, 12, 11, 10,  9,  8,  7,  6,  5, 15, 15, 15, 14, 14, 13, 13, 12,  4,  4,  3,  3,  2,  2,  1,  1  ;6
+	dn 12,  0, 10,  9,  8,  7, 15,  5, 15, 15, 15, 14, 14, 13, 13, 12,  4,  4,  3,  3,  2,  2, 15,  1,  0,  2,  4,  6,  8, 10, 12, 14  ;7
+	dn  4,  4,  3,  3,  2,  2,  1, 15,  0,  0,  4,  6,  8, 10, 12, 14, 15,  8, 15, 14, 14, 13, 13, 12, 12, 11, 10,  9,  8,  7,  6,  5  ;8
+	dn  1,  1,  0,  0,  0,  0,  0,  8,  0,  0,  1,  3,  5,  7,  9, 10, 11,  4, 11, 10, 10,  9,  9,  8,  8,  7,  6,  5,  4,  3,  2,  1  ;9
+	+dn  2,  3,  4,  4,  5,  6,  6,  7,  8,  9,  11, 11, 12, 12, 13, 7,  7, 13, 12, 12, 11, 11,  9,  8,  7,  6,  6,  5,  4,  4,  3,  2 ;A
+```
+
+This new wave is a "softer" version of wave $4. The music is already pulling the wave from index A, so unless you have any extra custom waves, there shouldn't be an issue.
+
 ## Adding the Kanto Wild Battle theme
+
+Adding the Kanto Wild Battle theme works just like any other night song. Replace the original song with the file linked below and adding a new `MUSIC_KANTO_WILD_BATTLE_NIGHT` constant.
+
 [Kanto Wild Battle Night](https://pastebin.com/p19WcKbx)
 
+However, to actually make it load in-game, we need to add new code to switch the music at night, just like with the Johto Wild Battle Night.
 
+**Edit start_battle.asm:**
+
+```
+.kantowild
+	ld de, MUSIC_KANTO_WILD_BATTLE
+	+ld a, [wTimeOfDay]
+	+cp NITE_F
+	+jr nz, .done
+	+ld de, MUSIC_KANTO_WILD_BATTLE_NIGHT
+	jr .done
+```
+
+And with this final edit, we have all our night versions in and a system to switch any overworld music at night!
