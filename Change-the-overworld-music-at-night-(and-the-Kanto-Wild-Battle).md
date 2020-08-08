@@ -1,4 +1,4 @@
-In DPPt and SuMo/USUM, the music for certain areas of the overworld changes during the night, helping with the immersion in the game. In the original GSC, the only music that changes during the night is the Johto Wild Battle theme, to a slower and "less aggressive" theme. In this tutorial, we'll extrapolate the changes applied to that single music to every overworld theme in the game, and implementing a system that changes the music automatically during the night.
+In DPPt and SuMo/USUM, the music for certain areas of the overworld changes during the night, helping with the immersion in the game. In the original GSC, the only music that changes during the night is the Johto Wild Battle theme, to a slower and "softer" theme. In this tutorial, we'll extrapolate the changes applied to that single music to every overworld theme in the game, and implementing a system that changes the music automatically during the night.
 
 As a bonus, we'll also implement a night version of the Kanto Wild Battle theme using the same concept.
 
@@ -210,163 +210,162 @@ Drumkits:
 	+dw Drumkit_Empty
 	+dw Drumkit3S
 ...
-Drumkit0S: ;6
-	dw Drum00   
-	dw Snare2
-	dw Snare3   
-	dw Snare4 
-	dw Snare4_Soft 
-	dw Drum05  
-	dw Triangle1_Soft
-	dw Triangle2_Soft
-	dw HiHat1_Soft
-	dw Snare5_Soft
-	dw Snare6_Soft
-	dw Snare7_Soft
-	dw HiHat1
-Drumkit1S: ;7
-	dw Drum00
-	dw HiHat1_Soft
-	dw Snare5_Soft
-	dw Snare6_Soft
-	dw Snare7_Soft
-	dw HiHat2_Soft
-	dw HiHat3_Soft
-	dw Snare8_Soft
-	dw Triangle3_Soft
-	dw Triangle4_Soft
-	dw Snare9_Soft
-	dw Snare10_Soft
-	dw Snare11_Soft
-Drumkit_Empty: ;8
-Drumkit3S: ; 9
-	dw Drum00
-	dw Snare12_Soft
-	dw Snare13_Soft
-	dw Snare14_Soft
-	dw Kick1_Soft
-	dw Triangle5_Soft
-	dw Snare5_Soft
-	dw Drum27_Soft
-	dw Drum28_Soft
-	dw Drum29_Soft
-	dw Snare9_Soft
-	dw Kick2_Soft
-	dw Crash2_Soft
-
++Drumkit0S: ;6
++	dw Drum00   
++	dw Snare2
++	dw Snare3   
++	dw Snare4 
++	dw Snare4_Soft 
++	dw Drum05  
++	dw Triangle1_Soft
++	dw Triangle2_Soft
++	dw HiHat1_Soft
++	dw Snare5_Soft
++	dw Snare6_Soft
++	dw Snare7_Soft
++	dw HiHat1
++Drumkit1S: ;7
++	dw Drum00
++	dw HiHat1_Soft
++	dw Snare5_Soft
++	dw Snare6_Soft
++	dw Snare7_Soft
++	dw HiHat2_Soft
++	dw HiHat3_Soft
++	dw Snare8_Soft
++	dw Triangle3_Soft
++	dw Triangle4_Soft
++	dw Snare9_Soft
++	dw Snare10_Soft
++	dw Snare11_Soft
++Drumkit_Empty: ;8
++Drumkit3S: ; 9
++	dw Drum00
++	dw Snare12_Soft
++	dw Snare13_Soft
++	dw Snare14_Soft
++	dw Kick1_Soft
++	dw Triangle5_Soft
++	dw Snare5_Soft
++	dw Drum27_Soft
++	dw Drum28_Soft
++	dw Drum29_Soft
++	dw Snare9_Soft
++	dw Kick2_Soft
++	dw Crash2_Soft
 ```
 
 And add the new "softer" drumkits at the end of the same **drumkits.asm** file:
 
 ```
-;Softer Drumkits
-
-Snare12_Soft:
-	noise C#,  1, $81, $33
-	endchannel
-
-Snare13_Soft:
-	noise C#,  1, $41, $32
-	endchannel
-
-Snare14_Soft:
-	noise C#,  1, $71, $31
-	endchannel
-
-Kick1_Soft:
-	noise C#,  1, $78, $6b
-	noise C#,  1, $61, $00
-	endchannel
-
-Triangle5_Soft:
-	noise D_,  1, $81, $18
-	endchannel
-
-Drum27_Soft:
-	noise C#,  8, $82, $10
-	endchannel
-
-Drum28_Soft:
-	noise D_,  4, $81, $00
-	noise D_,  4, $11, $00
-	endchannel
-
-Drum29_Soft:
-	noise D_,  4, $81, $11
-	noise D_,  4, $11, $00
-	endchannel
-
-Snare4_Soft:
-	noise C#,  1, $71, $33
-	endchannel
-
-Snare5_Soft:
-	noise C#,  1, $72, $23
-	endchannel
-
-Snare6_Soft:
-	noise C#,  1, $72, $25
-	endchannel
-
-Snare7_Soft:
-	noise C#,  1, $72, $26
-	endchannel
-
-Snare8_Soft:
-	noise C#,  1, $92, $50
-	endchannel
-
-Snare9_Soft:
-	noise C#,  1, $81, $22
-	endchannel
-
-Snare10_Soft:
-	noise C#,  1, $61, $22
-	endchannel
-
-Snare11_Soft:
-	noise C#,  1, $51, $22
-	endchannel
-
-Kick2_Soft:
-	noise C#,  1, $98, $6b
-	noise C#,  1, $61, $00
-	endchannel
-
-Crash2_Soft:
-	noise C#,  1, $74, $12
-	endchannel
-
-Triangle1_Soft:
-	noise C#,  1, $61, $2a
-	endchannel
-
-Triangle2_Soft:
-	noise C#,  2, $31, $2b
-	noise C#,  1, $51, $2a
-	endchannel
-
-Triangle3_Soft:
-	noise C#,  1, $91, $18
-	noise C#,  1, $21, $33
-	endchannel
-
-Triangle4_Soft:
-	noise C#,  3, $81, $28
-	noise C#,  1, $61, $18
-	endchannel
-
-HiHat1_Soft:
-	noise C#,  1, $71, $10
-	endchannel
-
-HiHat2_Soft:
-	noise C#,  1, $91, $10
-	endchannel
-
-HiHat3_Soft:
-	noise C#,  1, $92, $11
-	endchannel
++;Softer Noise Notes
++
++Snare12_Soft:
++	noise C#,  1, $81, $33
++	endchannel
++
++Snare13_Soft:
++	noise C#,  1, $41, $32
++	endchannel
++
++Snare14_Soft:
++	noise C#,  1, $71, $31
++	endchannel
++
++Kick1_Soft:
++	noise C#,  1, $78, $6b
++	noise C#,  1, $61, $00
++	endchannel
++
++Triangle5_Soft:
++	noise D_,  1, $81, $18
++	endchannel
++
++Drum27_Soft:
++	noise C#,  8, $82, $10
++	endchannel
++
++Drum28_Soft:
++	noise D_,  4, $81, $00
++	noise D_,  4, $11, $00
++	endchannel
++
++Drum29_Soft:
++	noise D_,  4, $81, $11
++	noise D_,  4, $11, $00
++	endchannel
++
++Snare4_Soft:
++	noise C#,  1, $71, $33
++	endchannel
++
++Snare5_Soft:
++	noise C#,  1, $72, $23
++	endchannel
++
++Snare6_Soft:
++	noise C#,  1, $72, $25
++	endchannel
++
++Snare7_Soft:
++	noise C#,  1, $72, $26
++	endchannel
++
++Snare8_Soft:
++	noise C#,  1, $92, $50
++	endchannel
++
++Snare9_Soft:
++	noise C#,  1, $81, $22
++	endchannel
++
++Snare10_Soft:
++	noise C#,  1, $61, $22
++	endchannel
++
++Snare11_Soft:
++	noise C#,  1, $51, $22
++	endchannel
++
++Kick2_Soft:
++	noise C#,  1, $98, $6b
++	noise C#,  1, $61, $00
++	endchannel
++
++Crash2_Soft:
++	noise C#,  1, $74, $12
++	endchannel
++
++Triangle1_Soft:
++	noise C#,  1, $61, $2a
++	endchannel
++
++Triangle2_Soft:
++	noise C#,  2, $31, $2b
++	noise C#,  1, $51, $2a
++	endchannel
++
++Triangle3_Soft:
++	noise C#,  1, $91, $18
++	noise C#,  1, $21, $33
++	endchannel
++
++Triangle4_Soft:
++	noise C#,  3, $81, $28
++	noise C#,  1, $61, $18
++	endchannel
++
++HiHat1_Soft:
++	noise C#,  1, $71, $10
++	endchannel
++
++HiHat2_Soft:
++	noise C#,  1, $91, $10
++	endchannel
++
++HiHat3_Soft:
++	noise C#,  1, $92, $11
++	endchannel
 ```
 
 You may notice the `Drumkit_Empty` on the list of drumkits. This is used to keep the offset between the normal and the softer versions of the drumkit 6 spaces apart (so drumkit $6 is the softer version of drumkit $0); no overworld song uses drumkit $2, so we don't actually need to define it. This isn't really necessary but this helps in case you need to add in a new night version.
