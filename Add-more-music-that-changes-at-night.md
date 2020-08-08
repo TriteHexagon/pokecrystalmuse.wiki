@@ -1,6 +1,4 @@
-In DPPt and SuMo/USUM, the music for most areas of the overworld changes during the night, helping with the immersion in the game. In the original GSC, the only music that changes during the night is the [Johto Wild Battle theme](https://youtu.be/VGuuR0kQIgg), [to a slower and "softer" theme](https://youtu.be/NlG-uj4GMnQ). In this tutorial, we'll extrapolate the changes applied to that single music to every overworld theme in the game, and implement a system that changes the music automatically during the night.
-
-As a bonus, we'll also implement a night version of the Kanto Wild Battle theme using the same concept.
+In DPPt and SuMo/USUM, the music for most areas of the overworld changes during the night, helping with the immersion in the game. In the original GSC, the only music that changes during the night is the [Johto Wild Battle](https://youtu.be/VGuuR0kQIgg) theme, [to a slower and "softer" theme](https://youtu.be/NlG-uj4GMnQ) (not even HGSS ported this music over). In this tutorial, we'll extrapolate the changes applied to that music to every overworld theme in the game, and implement a system that changes the music automatically during the night. We'll also add a new night version of the Kanto Wild Battle theme.
 
 ## Contents
 
@@ -10,40 +8,40 @@ As a bonus, we'll also implement a night version of the Kanto Wild Battle theme 
 4. [Adding the rest of the music](#4-Adding-the-rest-of-the-music)
 5. [Adding softer drumkits](#5-Adding-softer-drumkits)
 6. [Adding a new wave](#6-Adding-a-new-wave)
+7. [Adding the Kanto Wild Battle Night theme](#7-Adding-the-kanto-wild-battle-night-theme)
 
 ## Understanding how the Johto Wild Battle night version is programmed
-You can skip this section, since knowing about how the original night song is programmed isn't essential to the rest of the tutorial. But if you're curious about how the original night song is programmed or the music engine in general, this is a good way to get started.
+You can skip this section, since knowing about how the original night song is programmed isn't necessary to the rest of the tutorial. But if you're curious about how the original night music is programmed or the music engine in general, this is a good way to get started.
 
-If you open the `johtowildbattlenight.asm` file, which contains this particular music, you'll immediately notice the file, at only 29 lines long, is way too small to contain the entire song. This is because, unlike the night versions in the later gens, this night music reuses almost the entire code of the regular daytime version. The file pretty much only contains the header defining the different channels (in this case, the Noise channel isn't used) and almost immediately calls the main loop of the daytime version for each channel (as defined by the last command in each channel, `sound_loop`). In short, the differences between **the daytime and night version isn't the notes themselves, but the way they are played**. Here are the main differences between the two versions:
+If you open the `johtowildbattlenight.asm` file, which contains this particular music, you'll immediately notice it's only 29 lines long, way too short to contain the entire song. This is because, unlike the night versions in the later gens, this night music reuses almost the entire code of the regular Day version. The file pretty much only contains the header defining the different channels (in this case, the Noise channel isn't used) and almost immediately calls the main loop of the Day version for each channel (as defined by the last command in each channel, `sound_loop`). In short, the differences between **the Day and Nighttime version isn't the notes themselves, but the way they are played**. Here are the main differences between the two versions:
 
-* **Tempo:** The tempo of the song, as defined by the `tempo` command, is higher in the Night version (107 as opposed to 104). Note that the `tempo` command works in reverse to BPM: the higher it is, the slower the song plays.
+* **Tempo:** The tempo of the song, as defined by the `tempo` command, is higher in the Nighttime version (107 as opposed to 104). Note that the `tempo` command works in reverse to BPM: the higher it is, the slower the song plays.
 
-* **Duty Cycle:** The duty cycle of Channel 2 (which carries the melody) is always 3 (corresponds to 75%) in the Daytime version, but is changed to 2 (corresponds to 50%) for the main loop of the Night version. This gives a softer feel to the music.
+* **Duty Cycle:** The duty cycle of Channel 2 (which contains the melody) is always $3 (corresponds to a pulse of 75%) in the Day version, but is changed to $2 (corresponds to a pulse of 50%) for the main loop of the Nighttime version. This gives a softer feel to the music.
 
-* **Channel 3 Waveform:** Unlike Channels 1 and 2, the third channel is programmable and can produce different waveforms from the usual "pulse" from the other two channels. The Gen 2 games use 10 different waveforms for their music, can be found in the `wave_samples.asm` file; some of these are close to a sine wave, making them very "soft", while others are much "sharper". The Night version of the Johto Wild Battle switches the wave sample 4 (which is relatively sharp) for wave sample 1, which is much softer.
+* **Channel 3 Waveform:** Unlike Channels 1 and 2, the third channel is programmable and can produce different waveforms from the restrictive "pulse" from the other two channels. The Gen 2 games use 10 different waveforms for their music, can be found in the `wave_samples.asm` file; some of these are close to a sine wave, making them very "soft", while others have more complex shapes and are much "sharper". The Nighttime version of the Johto Wild Battle switches the wave sample $4 (which is relatively sharp) for wave sample $1, which is much softer.
+
+Apart from these changes, we're also going to make a small change to the Noise channel for the music which uses it: define new, lower noise notes to make the music even softer.
 
 ## Adding a new Night version
 
-To start off, we'll add the night version of New Bark Town into the game. [Here's a link to the file containing the original song, plus the night version at the bottom](https://pastebin.com/vhA3P0Xy). Adding a new night version music to the game works exactly the same way as adding any other new song; [there's already a tutorial for that](https://github.com/pret/pokecrystal/wiki/Add-a-new-music-song), and the process here is mostly the same.
+As an example, we'll add the night version of New Bark Town into the game. [Here's a link to the file containing the original song, plus the night version at the bottom](https://pastebin.com/vhA3P0Xy), with the transformations we have covered earlier. Note that this file uses the depreciated music commands, but the file should still work fine in more recent versions of pokecrystal.
 
-There's a slight caveat though: Instead of adding the night version in a separate file like explained in section 4 of the other tutorial, **you need to replace the entire original song with this new file**. There are two reasons for this: first, since the night version reutilizes much of the same code as the daytime version, both separate files would need to be in the same section, otherwise the game wouldn't compile (if you noticed, both versions of the Johto Wild Battle are in the same section in the `audio.asm` file, although they are in separate files); second, the code of the original song was altered, essentially creating more subroutines that can be called as needed by the new night version. But don't worry, the original song will play in exactly the same way as before. Name the new music constant `NEW_BARK_TOWN_NIGHT`.
+Adding a new night version music to the game works exactly the same way as adding any other new song; [there's already a tutorial for that](https://github.com/pret/pokecrystal/wiki/Add-a-new-music-song), and the process here is mostly the same. Add the music pointer `Music_NewBarkTownNight` to the `music_pointers.asm` file and the new music constant `NEW_BARK_TOWN_NIGHT`.
 
-However, if you try to compile the game, you'll get this error: `make: section ... is too large`. The reason for this is because the music sections are very well compacted, which makes it difficult to add even a couple of new bytes corresponding to the new songs without overfilling a bank. A way to solve this is moving the altered song to a brand new section:
+There's a slight caveat though: Instead of adding the night version in a separate file like explained in sections 2 and 4 of the other tutorial, **you need to replace the entire original song with this new file**. There are two reasons for this: first, since the Night version reutilizes much of the same code as the Day version, both separate files would need to be in the same section; otherwise, the game wouldn't compile (if you noticed, both versions of the Johto Wild Battle are in the same section in the `audio.asm` file, although they are in separate files); second, the code of the original song was altered, essentially creating more subroutines that can be called as needed by the new night version and thus reducing the need for redundant code. But don't worry, the original song will play in exactly the same way as before. 
 
+However, if you try to compile the game, make will give you this error: `error: layout.link(156): Sections would extend past the end of ROMX`. The reason for this is because the music sections are very well compacted, which makes it difficult to add even a couple of new bytes corresponding to the new songs without overfilling a bank. A way to solve this is moving the altered song to a brand new section:
+
+Edit **audio.asm:**
 ```
-SECTION "Songs 2", ROMX
+SECTION "Songs 1", ROMX
 
 ...
-INCLUDE "audio/music/dancinghall.asm"
-INCLUDE "audio/music/contestresults.asm"
-INCLUDE "audio/music/goldenrodcity.asm"
-INCLUDE "audio/music/azaleatown.asm"
+INCLUDE "audio/music/championbattle.asm"
+INCLUDE "audio/music/ssaqua.asm"
 -INCLUDE "audio/music/newbarktown.asm"
-INCLUDE "audio/music/route30.asm"
-INCLUDE "audio/music/route29.asm"
-INCLUDE "audio/music/route42.asm"
-INCLUDE "audio/music/cherrygrovecity.asm"
-
+INCLUDE "audio/music/goldenrodcity.asm"
 ...
 
 +SECTION "Altered Songs", ROMX
@@ -72,7 +70,7 @@ INCLUDE "home/audio.asm"
 +INCLUDE "home/audionighttable.asm"
 INCLUDE "home/mobile.asm"
 ```
-This file contains a table with two constants on each row: the first column has the daytime version of a song, and the second column contains the nighttime version of the same song.
+This file contains a table with two constants on each row: the first column has the Day version of a song, and the second column contains the nighttime version of the same song.
 
 On its own, this table doesn't do anything. We need the code to *actually* change the music when it's nighttime. For that, we'll create a new function.
 
@@ -110,7 +108,7 @@ GetMapMusic::
 And that's it! The night version of New Bark Town should now play during the night whenever that particular song is loaded!
 However, there's still a small oversight you might not even notice during gameplay: when the game reloads the overworld music after a battle or when the game is restarted, for example, it does it by loading the constant directly from the wram. This means that, if the time of day changes mid-battle, the map music won't actually be changed until the map itself is changed. This is very easy to fix.
 
-**Edit home/audio.asm**:
+Edit **home/audio.asm**:
 
 ```
 RestartMapMusic::
@@ -121,11 +119,11 @@ RestartMapMusic::
 	ld de, MUSIC_NONE
 	call PlayMusic
 	call DelayFrame
-	+ld a, [wMapMusic]
+	ld a, [wMapMusic]
 	+ld c, a
 	+call ChangeMusicIfNight
-	+ld a, c
-	ld e, a
+	+ld e, c
+	-ld e, a
 	ld d, 0
 	call PlayMusic
 	pop af
@@ -190,7 +188,7 @@ ENDM
 
 Of course, you can use this same code to add any new pairs of day/night music by adding a new line.
 
-However, if you try to add all the songs in at the same time, you'll get a couple of errors - namely in relation to the `togglenoise` command. This is because, in addition to all the changes already present in the Johto Wild Battle Night music, I also decided to add "quieter" noise notes, to make the music sound even softer. In addition to this, although the code will compile, the Viridian City music uses a custom wave, which will also have to be included; if you don't include this, the song will sound weird
+If you try to add all the songs in at the same time, the game will compile and work fine; however, a few songs might sound a bit weird. This because we still have to define the lower noise notes and the respective drumkits. Likewise, although the game will compile, the Viridian City music uses a custom wave, which will also have to be included; if you don't include this, the song will sound weird as well.
 
 ## Adding softer drumkits
 
@@ -393,13 +391,13 @@ For the Viridian City nighttime version to sound correct, we'll need to add in a
 
 This new wave is a "softer" version of wave $4. The music is already pulling the wave from index A, so unless you have any extra custom waves, there shouldn't be an issue.
 
-## Adding the Kanto Wild Battle theme
+## Adding the Kanto Wild Battle Night theme
 
-Adding the Kanto Wild Battle theme works just like any other night song. Replace the original song with [this file](https://pastebin.com/p19WcKbx) and add a new `MUSIC_KANTO_WILD_BATTLE_NIGHT` constant.
+Adding the Kanto Wild Battle theme works just like any other Night song. Replace the original song with [this file](https://pastebin.com/p19WcKbx) and add a new `Music_KantoWildBattleNight` pointer and `MUSIC_KANTO_WILD_BATTLE_NIGHT` constant.
 
 However, to actually make it load in-game, we need to add new code to switch the music at night, just like with the Johto Wild Battle Night.
 
-**Edit start_battle.asm:**
+Edit **start_battle.asm:**
 
 ```
 .kantowild
@@ -411,4 +409,4 @@ However, to actually make it load in-game, we need to add new code to switch the
 	jr .done
 ```
 
-And with this final edit, we have all our night versions in and a system to switch any overworld music at night!
+And with this final edit, we have all our night versions in and a system to switch any overworld music at night.
