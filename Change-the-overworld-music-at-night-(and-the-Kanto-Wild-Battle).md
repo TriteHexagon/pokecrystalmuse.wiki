@@ -1,4 +1,4 @@
-In DPPt and SuMo/USUM, the music for certain areas of the overworld changes during the night, helping with the immersion in the game. In the original GSC, the only music that changes during the night is the Johto Wild Battle theme, to a slower and "softer" theme. In this tutorial, we'll extrapolate the changes applied to that single music to every overworld theme in the game, and implementing a system that changes the music automatically during the night.
+In DPPt and SuMo/USUM, the music for most areas of the overworld changes during the night, helping with the immersion in the game. In the original GSC, the only music that changes during the night is the [Johto Wild Battle theme](https://youtu.be/VGuuR0kQIgg), [to a slower and "softer" theme](https://youtu.be/NlG-uj4GMnQ). In this tutorial, we'll extrapolate the changes applied to that single music to every overworld theme in the game, and implement a system that changes the music automatically during the night.
 
 As a bonus, we'll also implement a night version of the Kanto Wild Battle theme using the same concept.
 
@@ -395,9 +395,7 @@ This new wave is a "softer" version of wave $4. The music is already pulling the
 
 ## Adding the Kanto Wild Battle theme
 
-Adding the Kanto Wild Battle theme works just like any other night song. Replace the original song with the file linked below and adding a new `MUSIC_KANTO_WILD_BATTLE_NIGHT` constant.
-
-[Kanto Wild Battle Night](https://pastebin.com/p19WcKbx)
+Adding the Kanto Wild Battle theme works just like any other night song. Replace the original song with [this file](https://pastebin.com/p19WcKbx) and add a new `MUSIC_KANTO_WILD_BATTLE_NIGHT` constant.
 
 However, to actually make it load in-game, we need to add new code to switch the music at night, just like with the Johto Wild Battle Night.
 
