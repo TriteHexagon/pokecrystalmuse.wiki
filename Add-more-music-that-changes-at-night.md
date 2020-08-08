@@ -137,6 +137,12 @@ Here we're just loading the current map music from the wram to `c` and checking 
 ## Adding the rest of the music
 The rest of the asm files for all overworld music of Gen 2 are in the files below:
 
+* [Azalea Town](https://pastebin.com/XjgQCb8i)
+* [Celadon City](https://pastebin.com/yWTPm3JP)
+* [Cherrygrove City](https://pastebin.com/cvqGKuZL)
+* [Ecruteak City](https://pastebin.com/wkaqEK5s)
+* [Goldenrod City](https://pastebin.com/gcYmZWRx)
+* [Lavender Town](https://pastebin.com/2eKU2GBr)
 * [Route 1](https://pastebin.com/HWSA7ANT)
 * [Route 3](https://pastebin.com/DFMV24yh)
 * [Route 12](https://pastebin.com/QJrRXYgw)
@@ -147,12 +153,6 @@ The rest of the asm files for all overworld music of Gen 2 are in the files belo
 * [Route 38](https://pastebin.com/esTFPXX4)
 * [Route 42 / Lake of Rage](https://pastebin.com/eePvSnV9)
 * [Violet City](https://pastebin.com/E1gXs888)
-* [Goldenrod City](https://pastebin.com/gcYmZWRx)
-* [Ecruteak City](https://pastebin.com/wkaqEK5s)
-* [Cherrygrove City](https://pastebin.com/cvqGKuZL)
-* [Celadon City](https://pastebin.com/yWTPm3JP)
-* [Azalea Town](https://pastebin.com/XjgQCb8i)
-* [Lavender Town](https://pastebin.com/2eKU2GBr)
 
 And the updated music table is below:
 
@@ -409,4 +409,6 @@ Edit **start_battle.asm:**
 	jr .done
 ```
 
-And with this final edit, we have all our night versions in and a system to switch any overworld music at night.
+And with this final edit, we have all our night versions in and a system to switch any overworld music at night. 
+
+One final note: you might have noticed there's no file for Route 2, the remixed version of the theme for Viridian Forest in the original RBY. This is because I figured most people would prefer restoring the Viridian Forest map and use this song there, which would turn it into a dungeon and therefore would be no need to switch the song at night. I'll leave the conversion to a night version of this song as an exercise to the reader ;)
